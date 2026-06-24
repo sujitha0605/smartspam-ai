@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Spam Detector | Professional Analysis</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="background-shapes">
+        <div class="shape shape-1"></div>
+        <div class="shape shape-2"></div>
+        <div class="shape shape-3"></div>
+    </div>
+    
+    <main class="container">
+        <div class="glass-card">
+            <header>
+                <h1>SpamGuard AI</h1>
+            </header>
+            
+            <div class="input-section">
+                <label for="msg">Enter a message to analyze:</label>
+                <textarea id="msg" placeholder="Type or paste a message here... (e.g., 'Congratulations! You won a free gift card.')" rows="4"></textarea>
+                <button id="checkBtn" onclick="check()">
+                    <span class="btn-text">Analyze Text</span>
+                    <div class="spinner hidden" id="spinner"></div>
+                </button>
+            </div>
+            
+            <div id="result-container" class="result-container hidden">
+                <div class="result-box" id="result-box">
+                    <span class="result-label">Analysis Result</span>
+                    <h2 id="result"></h2>
+                    <p id="result-desc" class="result-desc"></p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function check() {
+            const msgInput = document.getElementById("msg");
+            const msg = msgInput.value.trim();
+            const btnText = document.querySelector(".btn-text");
+            const spinner = document.getElementById("spinner");
+            const resultContainer = document.getElementById("result-container");
+            const resultElement = document.getElementById("result");
+            const resultBox = document.getElementById("result-box");
+            const resultDesc = document.getElementById("result-desc");
+
+            if (!msg) {
+                msgInput.focus();
+                return;
+            }
+
+            // UI Loading state
+            btnText.innerText = "Analyzing...";
+            spinner.classList.remove("hidden");
+            resultContainer.classList.add("hidden");
+            resultBox.className = "result-box"; // Reset classes
+
+            fetch("/predict", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({message: msg})
+            })
+            .then(res => res.json())
+            .then(data => {
+                const isSpam = data.prediction.toLowerCase() === "spam";
+                
+                resultElement.innerText = isSpam ? "SPAM" : "LEGITIMATE";
+                resultDesc.innerText = isSpam 
+                    ? "Warning: This message exhibits patterns common in spam." 
+                    : "Safe: This message appears to be normal communication.";
+                
+                resultBox.classList.add(isSpam ? "spam" : "ham");
+                resultContainer.classList.remove("hidden");
+                
+                // Reset button
+                btnText.innerText = "Analyze Text";
+                spinner.classList.add("hidden");
+            })
+            .catch(err => {
+                console.error(err);
+                resultElement.innerText = "Error";
+                resultDesc.innerText = "Failed to connect to the analysis engine.";
+                resultBox.classList.add("error");
+                resultContainer.classList.remove("hidden");
+                
+                btnText.innerText = "Analyze Text";
+                spinner.classList.add("hidden");
+            });
+        }
+    </script>
+</body>
+</html>
